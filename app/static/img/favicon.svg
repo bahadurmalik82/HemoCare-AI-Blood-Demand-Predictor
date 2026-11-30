@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HemoCare logo">
+  <title>HemoCare</title>
+  <!-- Simplified mark for the browser tab: the drop alone, so it
+       stays readable at 16 pixels. -->
+  <path fill="#b4232a" d="M32 4 C40 16 52 28 52 40 A20 20 0 1 1 12 40 C12 28 24 16 32 4 Z"/>
+</svg>
