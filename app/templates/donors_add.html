@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Add a donor — HemoCare{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>Add a donor</h1>
+    <p class="muted">Register a willing blood donor. Only add people who have agreed to be contacted.</p>
+    <form method="post" action="{{ url_for('donors.add') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="field">
+        {{ form.name.label }}
+        {{ form.name(class="input", placeholder="Donor's full name") }}
+        {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.blood_group.label }}
+        {{ form.blood_group(class="input") }}
+        {% for error in form.blood_group.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.city.label }}
+        {{ form.city(class="input", placeholder="e.g. Sukkur") }}
+        {% for error in form.city.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.phone.label }}
+        {{ form.phone(class="input", placeholder="+92 300 1234567") }}
+        {% for error in form.phone.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.last_donation_date.label }}
+        {{ form.last_donation_date(class="input") }}
+        {% for error in form.last_donation_date.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field field-check">
+        {{ form.is_available() }} {{ form.is_available.label }}
+      </div>
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+    <p class="auth-switch"><a href="{{ url_for('donors.index') }}">Back to donors</a></p>
+  </div>
+</div>
+{% endblock %}
