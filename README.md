@@ -37,9 +37,12 @@ Combined Military Hospital Quetta.
 
 ## Tech stack
 
-- Python 3.12, Flask 3.0, Flask-SQLAlchemy, Flask-Login, Flask-WTF
+- Python 3.12 (recommended), Flask 3.0, Flask-SQLAlchemy, Flask-Login, Flask-WTF
 - SQLite (development), scikit-learn, pandas, NumPy
-- All versions are pinned in `requirements.txt`
+- All versions are pinned in `requirements.txt`. On Python 3.13 or newer,
+  use `requirements-py315.txt` instead — the versions in `requirements.txt`
+  have no ready-made wheels past Python 3.12, so pip falls back to
+  building from source, which is very slow on Windows.
 
 ## What the site does
 
@@ -87,6 +90,8 @@ High-demand, Steady and Low-demand by their demand pattern.
 # 1. Create the virtual environment and install dependencies
 python3 -m venv venv
 venv/bin/pip install -r requirements.txt
+# On Python 3.13 or newer, use requirements-py315.txt instead:
+# venv/bin/pip install -r requirements-py315.txt
 
 # 2. Build the database from the synthetic dataset (deletes and recreates it)
 venv/bin/python seed_data.py
