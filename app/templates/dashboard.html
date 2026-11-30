@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ hospital.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ hospital.name }}</h1>
+    <p class="muted">{{ hospital.city }}, {{ hospital.province }} — {{ hospital.beds }} beds, {{ hospital.type }} hospital
+    {% if cluster %} · Demand pattern: <strong>{{ cluster }}</strong>{% endif %}</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('predict.week') }}">Predict next week for all groups</a>
+</div>
+
+{% if model_missing %}
+  <div class="notice notice-warning">
+    <strong>Model not trained yet.</strong> The demand model has not been built on this machine.
+    Run <code>venv/bin/python train_models.py</code> from the project folder, then refresh this page.
+  </div>
+{% endif %}
+
+{% if alerts %}
+<section class="section">
+  <h2>Alerts — act on these first</h2>
+  <div class="alert-list">
+    {% for alert in alerts %}
+      <div class="alert alert-{{ alert.risk | lower }}">
+        <strong>{{ alert.blood_group }}</strong> — {{ alert.message }}
+        <a href="{{ url_for('donors.compatible', group=alert.blood_group) }}">Find compatible donors</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <h2>Next week's demand prediction</h2>
+  <p class="muted">Predicted for the week after the latest demand record, from your hospital's own recent history. Ramadan and dengue-season flags follow the dates in the data; see the note below the table.</p>
+  {% if predictions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Blood group</th><th scope="col">Predicted band</th><th scope="col">Confidence</th><th scope="col">Stock now</th><th scope="col">Needed last 7 days</th><th scope="col">Shortage risk</th><th scope="col">Expected next week</th></tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+        <tr>
+          <td><strong>{{ p.blood_group }}</strong></td>
+          <td><span class="badge badge-{{ p.band | lower }}">{{ p.band }}</span></td>
+          <td>{{ "%.0f%%" | format(p.confidence * 100) }}</td>
+          <td class="{% if p.current_stock <= 2 %}low-stock{% endif %}">{{ p.current_stock }} units</td>
+          <td>{{ p.demand_7d }} units</td>
+          <td><span class="badge badge-{{ p.risk | lower }}">{{ p.risk }}</span></td>
+          <td>about {{ "%.0f" | format(p.expected_units) }} units</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if missing_groups %}
+    <p class="muted">No recent demand data for: {{ missing_groups | join(', ') }} — no prediction shown for these groups.</p>
+  {% endif %}
+  <p class="muted">Bands: Low = 0 units a day, Medium = 1–2 units a day, High = 3+ units a day. Ramadan flag: predictions use the Ramadan windows in the data (11 Mar – 9 Apr 2024, 1 – 30 Mar 2025); a date far beyond the data keeps the flag of the latest known day.</p>
+  {% else %}
+    <p class="muted">No predictions yet — either the model is not trained, or this hospital has no demand records.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Current stock</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Blood group</th><th scope="col">Units in stock</th><th scope="col">Last updated</th><th scope="col"></th></tr>
+      </thead>
+      <tbody>
+        {% for stock in stocks %}
+        <tr>
+          <td><strong>{{ stock.blood_group }}</strong></td>
+          <td class="{% if stock.units <= 2 %}low-stock{% endif %}">{{ stock.units }} units{% if stock.units <= 2 %} — low{% endif %}</td>
+          <td>{{ stock.updated_at.strftime('%d %b %Y, %H:%M') if stock.updated_at else '—' }}</td>
+          <td><a href="{{ url_for('stock.index') }}">Update</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><a class="btn btn-outline" href="{{ url_for('stock.index') }}">Manage stock</a></p>
+</section>
+{% endblock %}

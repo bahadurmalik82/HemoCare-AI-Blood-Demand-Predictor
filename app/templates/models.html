@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Models — HemoCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>How the model was trained</h1>
+    <p class="muted">Four classifiers trained on the same data, compared on the same test split. The best one by F1-score serves the live predictions.</p>
+  </div>
+</div>
+
+{% if not report %}
+  <div class="notice notice-warning">
+    <strong>Model not trained yet.</strong> No benchmark report found.
+    Run <code>venv/bin/python train_models.py</code> from the project folder, then refresh this page.
+  </div>
+{% else %}
+<section class="section">
+  <h2>Best model: {{ report.best_model }}</h2>
+  <p>Test F1-score <strong>{{ "%.3f" | format(report.best_f1) }}</strong> — trained {{ report.trained_at[:10] }} on {{ "{:,}".format(report.n_total) }} daily records ({{ "{:,}".format(report.n_train) }} train / {{ "{:,}".format(report.n_test) }} test, 75/25 stratified split, 5-fold cross-validation on the training split only).</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Model</th><th scope="col">Accuracy</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1-score</th><th scope="col">CV mean</th></tr>
+      </thead>
+      <tbody>
+        {% for name, m in report.models.items() %}
+        <tr class="{% if name == report.best_model %}best-row{% endif %}">
+          <td><strong>{{ name }}</strong>{% if name == report.best_model %} — best{% endif %}</td>
+          <td>{{ "%.3f" | format(m.accuracy) }}</td>
+          <td>{{ "%.3f" | format(m.precision) }}</td>
+          <td>{{ "%.3f" | format(m.recall) }}</td>
+          <td>{{ "%.3f" | format(m.f1) }}</td>
+          <td>{{ "%.3f" | format(m.cv_mean) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Confusion matrix — {{ report.best_model }}</h2>
+  <p class="muted">Rows are the true band, columns are what the model predicted. Low = 0 units a day, Medium = 1–2, High = 3+.</p>
+  <div class="table-wrap">
+    <table class="table matrix-table">
+      <thead>
+        <tr><th scope="col">True \ Predicted</th>
+        {% for label in report.confusion_matrix.labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for label in report.confusion_matrix.labels %}
+        {% set row_idx = loop.index0 %}
+        <tr><th scope="row">{{ label }}</th>
+          {% for value in report.confusion_matrix.matrix[row_idx] %}
+          <td class="{% if loop.index0 == row_idx %}matrix-diag{% endif %}">{{ value }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Class counts in the training data: {% for label, count in report.class_counts.items() %}{{ label }} {{ "{:,}".format(count) }}{% if not loop.last %}, {% endif %}{% endfor %}. Band cutoffs: {% for label, cutoff in report.band_cutoffs.items() %}{{ label }} {{ cutoff }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+</section>
+{% endif %}
+
+<section class="section">
+  <h2>Hospital demand groups</h2>
+  {% if clusters %}
+    <p class="muted">K-Means groups hospitals by how their demand behaves ({{ cluster_info.method }}). The groups guide the dashboard — they are not a ranking.</p>
+    {% for label, hospitals in clusters.items() %}
+      <h3>{{ label }}</h3>
+      <ul class="hospital-list">
+        {% for hospital in hospitals %}
+          <li><strong>{{ hospital.name }}</strong> — {{ hospital.city }}</li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No demand records yet, so no hospital groups can be computed. Train the model on seeded data first.</p>
+  {% endif %}
+</section>
+
+<p class="muted">All demand numbers are realistic synthetic data — see the dataset notes in the project README. When real blood bank data becomes available, it replaces the synthetic data with no code change.</p>
+{% endblock %}

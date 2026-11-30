@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Predict demand — HemoCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Predict demand for one blood group</h1>
+    <p class="muted">{{ hospital.name }} — the form is pre-filled from your hospital's recent history. Change any value to test a "what if".</p>
+  </div>
+</div>
+
+{% if model_missing %}
+  <div class="notice notice-warning">
+    <strong>Model not trained yet.</strong> Run <code>venv/bin/python train_models.py</code> from the project folder, then try again.
+  </div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card">
+    <form method="post" action="{{ url_for('predict.index') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="field">
+        {{ form.blood_group.label }}
+        {{ form.blood_group(class="input") }}
+        {% for error in form.blood_group.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field-row">
+        <div class="field">
+          {{ form.day_of_week.label }}
+          {{ form.day_of_week(class="input") }}
+        </div>
+        <div class="field">
+          {{ form.month.label }}
+          {{ form.month(class="input") }}
+        </div>
+      </div>
+      <div class="field field-check">
+        {{ form.dengue_season() }} {{ form.dengue_season.label }}
+      </div>
+      <div class="field field-check">
+        {{ form.ramadan() }} {{ form.ramadan.label }}
+      </div>
+      <div class="field">
+        {{ form.scheduled_surgeries.label }}
+        {{ form.scheduled_surgeries(class="input") }}
+        {% for error in form.scheduled_surgeries.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.accidents_7d.label }}
+        {{ form.accidents_7d(class="input") }}
+        {% for error in form.accidents_7d.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.demand_7d.label }}
+        {{ form.demand_7d(class="input") }}
+        {% for error in form.demand_7d.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.current_stock.label }}
+        {{ form.current_stock(class="input") }}
+        {% for error in form.current_stock.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+  </div>
+
+  <div>
+    {% if result %}
+    <div class="card result-card">
+      <h2>Prediction for {{ result.blood_group }}</h2>
+      <p>Demand band: <span class="badge badge-{{ result.band | lower }} badge-large">{{ result.band }}</span></p>
+      <p class="muted">Bands: Low = 0 units a day, Medium = 1–2, High = 3+.</p>
+      <h3>How sure is the model?</h3>
+      {% for label, prob in result.probabilities.items() %}
+        <div class="prob-row">
+          <span class="prob-label">{{ label }}</span>
+          <span class="prob-bar"><span class="prob-fill" style="width: {{ '%.0f' | format(prob * 100) }}%"></span></span>
+          <span class="prob-value">{{ "%.0f%%" | format(prob * 100) }}</span>
+        </div>
+      {% endfor %}
+      <p class="muted">Confidence: {{ "%.0f%%" | format(result.confidence * 100) }}</p>
+      <h3>Shortage risk: <span class="badge badge-{{ result.risk | lower }}">{{ result.risk }}</span></h3>
+      <p>{{ result.message }}</p>
+      <p><a class="btn btn-outline" href="{{ url_for('donors.compatible', group=result.blood_group) }}">Find compatible donors for {{ result.blood_group }}</a></p>
+    </div>
+    {% else %}
+    <div class="card muted-card">
+      <h2>Your prediction will appear here</h2>
+      <p>Fill in the form and press "Predict demand". The model returns the expected band for that day, how confident it is, and whether the stock on hand is enough for the coming week.</p>
+      <p><a href="{{ url_for('predict.week') }}">Or predict all 8 groups at once</a></p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Next week prediction — HemoCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Next week's prediction — all blood groups</h1>
+    <p class="muted">{{ hospital.name }} — predicted for the week after the latest demand record, from your hospital's own recent history.</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('dashboard.index') }}">Back to dashboard</a>
+</div>
+
+{% if model_missing %}
+  <div class="notice notice-warning">
+    <strong>Model not trained yet.</strong> Run <code>venv/bin/python train_models.py</code> from the project folder, then refresh this page.
+  </div>
+{% elif predictions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Blood group</th><th scope="col">Predicted band</th><th scope="col">Confidence</th><th scope="col">Stock now</th><th scope="col">Needed last 7 days</th><th scope="col">Shortage risk</th><th scope="col">Expected next week</th><th scope="col"></th></tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+        <tr>
+          <td><strong>{{ p.blood_group }}</strong></td>
+          <td><span class="badge badge-{{ p.band | lower }}">{{ p.band }}</span></td>
+          <td>{{ "%.0f%%" | format(p.confidence * 100) }}</td>
+          <td class="{% if p.current_stock <= 2 %}low-stock{% endif %}">{{ p.current_stock }} units</td>
+          <td>{{ p.demand_7d }} units</td>
+          <td><span class="badge badge-{{ p.risk | lower }}">{{ p.risk }}</span></td>
+          <td>about {{ "%.0f" | format(p.expected_units) }} units</td>
+          <td>
+            {% if p.risk == 'High' %}
+              <a href="{{ url_for('donors.compatible', group=p.blood_group) }}">Find donors</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Bands: Low = 0 units a day, Medium = 1–2 units a day, High = 3+ units a day. Ramadan flag: predictions use the Ramadan windows in the data (11 Mar – 9 Apr 2024, 1 – 30 Mar 2025); a date far beyond the data keeps the flag of the latest known day.</p>
+{% else %}
+  <p class="muted">No predictions yet — either the model is not trained, or this hospital has no demand records.</p>
+{% endif %}
+{% endblock %}
