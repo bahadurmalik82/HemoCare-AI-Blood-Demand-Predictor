@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Log in — HemoCare{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="HemoCare logo" width="48" height="48">
+    <h1>Log in</h1>
+    <p class="muted">Hospital staff only. Your hospital's data stays with your hospital.</p>
+    {% set next_url = request.args.get('next', '') %}
+    <form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="field">
+        {{ form.email.label }}
+        {{ form.email(class="input", placeholder="you@hospital.pk") }}
+        {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.password.label }}
+        {{ form.password(class="input", placeholder="Your password") }}
+        {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field field-check">
+        {{ form.remember() }} {{ form.remember.label }}
+      </div>
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+    <p class="auth-switch">No account yet? <a href="{{ url_for('auth.register') }}">Register your hospital</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}HemoCare — Predict blood demand before the shortage{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <img class="hero-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="HemoCare logo" width="72" height="72">
+    <p class="eyebrow">For hospitals in Sindh &amp; Balochistan</p>
+    <h1>Know which blood group you will need — <span class="accent">before</span> you run out.</h1>
+    <p class="lead">HemoCare learns from two years of hospital demand history and predicts next week's need for every blood group, so blood banks can stock the right groups, call donors in time, and never turn a patient away for want of blood.</p>
+    <div class="hero-actions">
+      {% if current_user.is_authenticated %}
+        <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Open your dashboard</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register your hospital</a>
+        <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card"><span class="stat-number">{{ stats.hospitals }}</span><span class="stat-label">Hospitals covered</span></div>
+    <div class="stat-card"><span class="stat-number">{{ stats.cities }}</span><span class="stat-label">Cities</span></div>
+    <div class="stat-card"><span class="stat-number">{{ "{:,}".format(stats.total_needed) }}</span><span class="stat-label">Units needed (2 years)</span></div>
+    <div class="stat-card"><span class="stat-number">{{ "{:,}".format(stats.shortfall) }}</span><span class="stat-label">Units short in that time</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>The problem, in plain numbers</h2>
+  <p>Red cells last about 42 days. Platelets last about 5. A hospital that stocks the wrong groups wastes blood that expires — and a hospital that stocks too little faces a shortage at the worst possible moment: an accident, a surgery, a mother in labour, a dengue spike. In the two years of history HemoCare studies, hospitals needed {{ "{:,}".format(stats.total_needed) }} units and fell short by {{ "{:,}".format(stats.shortfall) }}. Most of those shortfalls were predictable — demand follows the calendar, the season, and the hospital's own pattern.</p>
+</section>
+
+<section class="section">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><span class="step-number">1</span><h3>Learn the pattern</h3><p>Four machine learning models — SVM, K-Nearest Neighbours, Random Forest and Logistic Regression — train on daily demand for every hospital and blood group, and the best one wins on F1-score.</p></div>
+    <div class="step"><span class="step-number">2</span><h3>Predict the week</h3><p>For each blood group, HemoCare predicts next week's demand band — Low, Medium or High — and checks it against the stock on hand to flag a shortage risk.</p></div>
+    <div class="step"><span class="step-number">3</span><h3>Act in time</h3><p>Staff see the alerts on the dashboard, update stock, and find compatible donors in the city — before the shortage happens, not after.</p></div>
+  </div>
+</section>
+
+<section class="section" id="compatibility">
+  <h2>Who can give blood to whom?</h2>
+  <p>Red-cell compatibility follows the ABO and Rh rules: O-negative can give to everyone, AB-positive can receive from everyone. Check a group below, or read the full table.</p>
+  <div class="card compat-checker">
+    <label for="compat-select"><strong>Your blood group</strong></label>
+    <select id="compat-select" class="compat-select">
+      <option value="">Choose a group…</option>
+      {% for group in blood_groups %}
+        <option value="{{ group }}">{{ group }}</option>
+      {% endfor %}
+    </select>
+    <div id="compat-result" class="compat-result" hidden>
+      <p><strong>You can give red cells to:</strong> <span id="compat-give"></span></p>
+      <p><strong>You can receive red cells from:</strong> <span id="compat-receive"></span></p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table compat-table">
+      <caption>Compatibility table — a tick means the donor group (row) can give to the recipient group (column).</caption>
+      <thead>
+        <tr><th scope="col">Donor \ Recipient</th>
+        {% for group in blood_groups %}<th scope="col">{{ group }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for donor in blood_groups %}
+        <tr><th scope="row">{{ donor }}</th>
+          {% for recipient in blood_groups %}
+          <td class="{% if compat_table[donor][loop.index0] %}compat-yes{% else %}compat-no{% endif %}">
+            {% if compat_table[donor][loop.index0] %}Yes{% else %}—{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Hospitals in the system</h2>
+  <p>{{ stats.hospitals }} hospitals across {{ cities | join(', ') }} — {{ stats.donors }} sample donors are registered across these cities.</p>
+  <ul class="hospital-list">
+    {% for hospital in hospitals %}
+      <li><strong>{{ hospital.name }}</strong> — {{ hospital.city }}, {{ hospital.province }} ({{ hospital.beds }} beds, {{ hospital.type }})</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Hospital names are real. Every demand number is realistic synthetic data, generated to match known patterns (weekend accident bumps, dengue season, Ramadan donation dips, steady thalassemia demand). Real hospital data can replace it later with no code change.</p>
+</section>
+
+<section class="section">
+  <div class="card developer-card">
+    <h2>About the developer</h2>
+    <p><strong>Bahadur Ali</strong> — Aspiring ML Engineer, BS Computer Science (AI) student at Sukkur IBA University. HemoCare is his project to bring machine learning to a real problem in Sindh and Balochistan: making sure the right blood is on the shelf before a patient needs it.</p>
+  </div>
+</section>
+<script>
+  // Compatibility map for the checker above: donor group -> recipient groups.
+  window.HEMOCARE_COMPAT = {{ compat_map | tojson }};
+  window.HEMOCARE_DONORS_FOR = {
+    {% for group in blood_groups %}
+      "{{ group }}": {{ compatible_donors(group) | tojson }},
+    {% endfor %}
+  };
+</script>
+{% endblock %}

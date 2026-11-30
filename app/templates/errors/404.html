@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page not found — HemoCare{% endblock %}
+{% block content %}
+<div class="error-page">
+  <h1>Page not found</h1>
+  <p class="lead">The page you asked for does not exist, or it moved. Check the address, or go back to the start.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('landing.index') }}">Back to home</a></p>
+</div>
+{% endblock %}
