@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Alerts — HemoCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Alerts</h1>
+    <p class="muted">{{ hospital.name }} — shortage and low-stock alerts for your hospital. Acknowledge an alert once you have handled it.</p>
+  </div>
+  <form method="post" action="{{ url_for('alerts.check') }}">
+    {{ check_form.hidden_tag() }}
+    <button class="btn btn-primary" type="submit">Check for new alerts</button>
+  </form>
+</div>
+
+<div class="filter-tabs" role="group" aria-label="Filter alerts">
+  <a class="filter-tab {% if selected == 'unread' %}filter-tab-active{% endif %}" href="{{ url_for('alerts.index', filter='unread') }}">Needs attention ({{ unread_count }})</a>
+  <a class="filter-tab {% if selected == 'high' %}filter-tab-active{% endif %}" href="{{ url_for('alerts.index', filter='high') }}">High risk ({{ high_count }})</a>
+  <a class="filter-tab {% if selected == 'all' %}filter-tab-active{% endif %}" href="{{ url_for('alerts.index', filter='all') }}">All ({{ total_count }})</a>
+</div>
+
+{% if alerts %}
+<div class="alert-list">
+  {% for alert in alerts %}
+  <div class="alert alert-item alert-{{ alert.risk_level | lower }}{% if alert.is_read %} alert-read{% endif %}">
+    <div class="alert-item-main">
+      <p class="alert-item-head">
+        <strong>{{ alert.blood_group }}</strong>
+        <span class="badge badge-{{ alert.risk_level | lower }}">{{ alert.risk_level }} risk</span>
+        {% if alert.is_read %}<span class="badge badge-read">Acknowledged</span>{% endif %}
+      </p>
+      <p class="alert-item-title"><strong>{{ alert.title }}</strong></p>
+      <p>{{ alert.message }}</p>
+      <p class="muted alert-item-meta">
+        Expected about {{ "%.0f" | format(alert.expected_units) if alert.expected_units is not none else '—' }} units next week ·
+        {{ alert.current_stock if alert.current_stock is not none else '—' }} units in stock ·
+        {{ alert.created_at.strftime('%d %b %Y, %H:%M') if alert.created_at else '—' }}
+      </p>
+    </div>
+    {% if not alert.is_read %}
+    <form class="alert-item-action" method="post" action="{{ url_for('alerts.acknowledge', alert_id=alert.id, filter=selected) }}">
+      {{ ack_form.hidden_tag() }}
+      <button class="btn btn-small" type="submit">Acknowledge</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card muted-card">
+  <h2>Nothing here</h2>
+  {% if selected == 'unread' %}
+    <p>No alerts need attention right now. Use "Check for new alerts" after stock changes or new demand comes in.</p>
+  {% elif selected == 'high' %}
+    <p>No high-risk alerts. Lower-risk or low-stock alerts may still exist under "Needs attention" or "All".</p>
+  {% else %}
+    <p>No alerts yet for your hospital. Alerts appear here when a blood group is predicted to run short or its stock drops to 2 units or fewer.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
