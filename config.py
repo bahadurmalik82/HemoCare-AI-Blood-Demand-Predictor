@@ -23,6 +23,10 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    # Never cache static files in development: after a redesign the
+    # browser must pick up the new CSS/JS on the next refresh instead
+    # of showing a stale cached copy.
+    SEND_FILE_MAX_AGE_DEFAULT = 0
 
 
 class TestingConfig(Config):

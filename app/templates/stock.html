@@ -27,7 +27,7 @@
           <form class="stock-form" method="post" action="{{ url_for('stock.update') }}">
             {{ form.hidden_tag() }}
             <label class="visually-hidden" for="units-{{ group }}">Units of {{ group }} in stock</label>
-            {{ form.units(class="input input-small", id="units-" ~ group, aria_label="Units of " ~ group ~ " in stock") }}
+            {{ form.units(class="input input-small", id="units-" ~ group) }}
             {{ form.submit(class="btn btn-small") }}
           </form>
         </td>

@@ -6,7 +6,7 @@ model and shows the band, the per-class probabilities and the
 shortage risk. GET /predict/week predicts all 8 groups at once —
 the same feature building the dashboard uses.
 """
-from flask import Blueprint, render_template, request
+from flask import Blueprint, current_app, render_template, request
 from flask_login import current_user, login_required
 
 from app.forms import PredictForm
@@ -48,6 +48,7 @@ def index():
     form = PredictForm()
     result = None
     model_missing = False
+    model_broken = False
     if form.validate_on_submit():
         features = {
             'hospital_id': hospital.id,
@@ -78,12 +79,19 @@ def index():
             }
         except FileNotFoundError:
             model_missing = True
+        except ValueError as exc:
+            # A saved model file that cannot be read (for example one
+            # pickled under a different scikit-learn version) must
+            # not crash the page — show the rebuild notice instead.
+            current_app.logger.warning('Model file unreadable: %s', exc)
+            model_broken = True
     elif not form.is_submitted():
         # First visit: pre-fill from the hospital's recent history.
         form.blood_group.data = group
         _prefill_form(form, hospital.id, group)
     return render_template('predict.html', form=form, result=result,
-                           model_missing=model_missing, hospital=hospital)
+                           model_missing=model_missing,
+                           model_broken=model_broken, hospital=hospital)
 
 
 @predict_bp.route('/week')
@@ -91,11 +99,16 @@ def index():
 def week():
     hospital = current_user.hospital
     model_missing = False
+    model_broken = False
     predictions = []
     try:
         predictions = predict_week_for_hospital(hospital.id)
     except FileNotFoundError:
         model_missing = True
+    except ValueError as exc:
+        current_app.logger.warning('Model file unreadable: %s', exc)
+        model_broken = True
     return render_template('predict_week.html', hospital=hospital,
                            predictions=predictions,
-                           model_missing=model_missing)
+                           model_missing=model_missing,
+                           model_broken=model_broken)

@@ -2,8 +2,11 @@
 {% block title %}Something went wrong — HemoCare{% endblock %}
 {% block content %}
 <div class="error-page">
-  <h1>Something went wrong</h1>
-  <p class="lead">The site hit an unexpected problem. Please try again — if it keeps happening, contact the hospital administrator.</p>
-  <p><a class="btn btn-primary" href="{{ url_for('landing.index') }}">Back to home</a></p>
+  <div class="card error-card">
+    <p class="error-code">500</p>
+    <h1>Something went wrong</h1>
+    <p class="lead">The site hit an unexpected problem. Please try again — if it keeps happening, contact the hospital administrator.</p>
+    <p><a class="btn btn-primary" href="{{ url_for('landing.index') }}">Back to home</a></p>
+  </div>
 </div>
 {% endblock %}

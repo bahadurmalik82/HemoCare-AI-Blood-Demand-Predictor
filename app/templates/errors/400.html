@@ -2,8 +2,11 @@
 {% block title %}Form could not be verified — HemoCare{% endblock %}
 {% block content %}
 <div class="error-page">
-  <h1>Form could not be verified</h1>
-  <p class="lead">The security check on your form did not pass — the page may have been open too long, or the request came from somewhere else. Please go back and try again.</p>
-  <p><a class="btn btn-primary" href="{{ url_for('landing.index') }}">Back to home</a></p>
+  <div class="card error-card">
+    <p class="error-code">400</p>
+    <h1>Form could not be verified</h1>
+    <p class="lead">The security check on your form did not pass — the page may have been open too long, or the request came from somewhere else. Please go back and try again.</p>
+    <p><a class="btn btn-primary" href="{{ url_for('landing.index') }}">Back to home</a></p>
+  </div>
 </div>
 {% endblock %}

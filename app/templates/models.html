@@ -11,13 +11,13 @@
 {% if not report %}
   <div class="notice notice-warning">
     <strong>Model not trained yet.</strong> No benchmark report found.
-    Run <code>venv/bin/python train_models.py</code> from the project folder, then refresh this page.
+    Run <code>venv\Scripts\python train_models.py</code> from the project folder, then refresh this page.
   </div>
 {% else %}
 <section class="section">
   <h2>Best model: {{ report.best_model }}</h2>
   <p>Test F1-score <strong>{{ "%.3f" | format(report.best_f1) }}</strong> — trained {{ report.trained_at[:10] }} on {{ "{:,}".format(report.n_total) }} daily records ({{ "{:,}".format(report.n_train) }} train / {{ "{:,}".format(report.n_test) }} test, 75/25 stratified split, 5-fold cross-validation on the training split only).</p>
-  <div class="table-wrap">
+  <div class="table-wrap table-wrap-wide">
     <table class="table">
       <thead>
         <tr><th scope="col">Model</th><th scope="col">Accuracy</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1-score</th><th scope="col">CV mean</th></tr>

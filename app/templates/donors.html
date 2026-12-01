@@ -57,6 +57,10 @@
   </table>
 </div>
 {% else %}
-  <p class="muted">No donors match this filter.</p>
+  <div class="card muted-card empty-state">
+    <h2>No donors match this filter</h2>
+    <p>Try a different blood group or city, or clear the filter to see everyone.</p>
+    <p><a class="btn btn-outline" href="{{ url_for('donors.index') }}">Show all donors</a></p>
+  </div>
 {% endif %}
 {% endblock %}

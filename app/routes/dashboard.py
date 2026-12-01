@@ -5,7 +5,7 @@ current_user.hospital_id is the only hospital id the server ever
 uses, so one hospital can never see another hospital's stock,
 predictions or alerts.
 """
-from flask import Blueprint, render_template
+from flask import Blueprint, current_app, render_template
 from flask_login import current_user, login_required
 
 from app import db
@@ -44,22 +44,32 @@ def index():
               .order_by(BloodStock.blood_group).all())
     stock_by_group = {s.blood_group: s for s in stocks}
     model_missing = False
+    model_broken = False
     predictions = []
     try:
         predictions = predict_week_for_hospital(hospital.id)
     except FileNotFoundError:
         model_missing = True
+    except ValueError as exc:
+        # A saved model file that cannot be read (for example one
+        # pickled under a different scikit-learn version) must not
+        # crash the page — the template shows a rebuild notice and
+        # the rest of the dashboard still renders.
+        current_app.logger.warning('Model file unreadable: %s', exc)
+        model_broken = True
     alerts = [p for p in predictions
               if p['risk'] == 'High' or p['current_stock'] <= 2]
     # Persist the alerts for the alerts page (Phase 4): reuse the
     # predictions just computed, so the model is not run twice.
-    # A missing model means there is nothing to persist yet.
-    if not model_missing:
+    # A missing or unreadable model means there is nothing to
+    # persist yet.
+    if not model_missing and not model_broken:
         try:
             generate_alerts_for_hospital(
                 hospital.id, predictions=predictions)
-        except FileNotFoundError:
-            pass
+        except (FileNotFoundError, ValueError) as exc:
+            current_app.logger.warning(
+                'Could not generate alerts: %s', exc)
     # Groups with no recent demand data get no prediction at all.
     predicted_groups = {p['blood_group'] for p in predictions}
     missing_groups = [s.blood_group for s in stocks
@@ -74,5 +84,6 @@ def index():
         alerts=alerts,
         missing_groups=missing_groups,
         model_missing=model_missing,
+        model_broken=model_broken,
         cluster=cluster,
     )

@@ -5,7 +5,8 @@ current_user.hospital_id is the only hospital id the server ever
 uses, so one hospital can never see, generate or acknowledge
 another hospital's alerts.
 """
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import (Blueprint, current_app, flash, redirect, render_template,
+                   request, url_for)
 from flask_login import current_user, login_required
 
 from app.forms import CheckAlertsForm
@@ -59,7 +60,15 @@ def check():
         created = generate_alerts_for_hospital(current_user.hospital_id)
     except FileNotFoundError:
         flash('The demand model is not trained yet. Run '
-              'venv/bin/python train_models.py first.', 'error')
+              'venv\\Scripts\\python train_models.py first.', 'error')
+        return redirect(url_for('alerts.index'))
+    except ValueError as exc:
+        # A saved model file that cannot be read (for example one
+        # pickled under a different scikit-learn version) must not
+        # crash the page — say so plainly instead.
+        current_app.logger.warning('Model file unreadable: %s', exc)
+        flash('The demand model file needs rebuilding. Run '
+              'venv\\Scripts\\python train_models.py first.', 'error')
         return redirect(url_for('alerts.index'))
     if created:
         flash(f'{len(created)} new alert'

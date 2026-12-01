@@ -11,10 +11,15 @@
 
 {% if model_missing %}
   <div class="notice notice-warning">
-    <strong>Model not trained yet.</strong> Run <code>venv/bin/python train_models.py</code> from the project folder, then refresh this page.
+    <strong>Model not trained yet.</strong> Run <code>venv\Scripts\python train_models.py</code> from the project folder, then refresh this page.
+  </div>
+{% elif model_broken %}
+  <div class="notice notice-warning">
+    <strong>Model file needs rebuilding.</strong> The saved model could not be read on this machine.
+    Run <code>venv\Scripts\python train_models.py</code> from the project folder to rebuild it, then refresh this page.
   </div>
 {% elif predictions %}
-  <div class="table-wrap">
+  <div class="table-wrap table-wrap-wide">
     <table class="table">
       <thead>
         <tr><th scope="col">Blood group</th><th scope="col">Predicted band</th><th scope="col">Confidence</th><th scope="col">Stock now</th><th scope="col">Needed last 7 days</th><th scope="col">Shortage risk</th><th scope="col">Expected next week</th><th scope="col"></th></tr>
@@ -39,7 +44,7 @@
       </tbody>
     </table>
   </div>
-  <p class="muted">Bands: Low = 0 units a day, Medium = 1–2 units a day, High = 3+ units a day. Ramadan flag: predictions use the Ramadan windows in the data (11 Mar – 9 Apr 2024, 1 – 30 Mar 2025); a date far beyond the data keeps the flag of the latest known day.</p>
+  <p class="muted">Bands: Low = 0 units a day, Medium = 1–2 units a day, High = 3+ units a day.</p>
 {% else %}
   <p class="muted">No predictions yet — either the model is not trained, or this hospital has no demand records.</p>
 {% endif %}

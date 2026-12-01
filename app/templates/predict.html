@@ -10,7 +10,14 @@
 
 {% if model_missing %}
   <div class="notice notice-warning">
-    <strong>Model not trained yet.</strong> Run <code>venv/bin/python train_models.py</code> from the project folder, then try again.
+    <strong>Model not trained yet.</strong> Run <code>venv\Scripts\python train_models.py</code> from the project folder, then try again.
+  </div>
+{% endif %}
+
+{% if model_broken %}
+  <div class="notice notice-warning">
+    <strong>Model file needs rebuilding.</strong> The saved model could not be read on this machine.
+    Run <code>venv\Scripts\python train_models.py</code> from the project folder to rebuild it, then try again.
   </div>
 {% endif %}
 
@@ -73,7 +80,7 @@
       {% for label, prob in result.probabilities.items() %}
         <div class="prob-row">
           <span class="prob-label">{{ label }}</span>
-          <span class="prob-bar"><span class="prob-fill" style="width: {{ '%.0f' | format(prob * 100) }}%"></span></span>
+          <span class="prob-bar"><span class="prob-fill" data-width="{{ '%.0f' | format(prob * 100) }}"></span></span>
           <span class="prob-value">{{ "%.0f%%" | format(prob * 100) }}</span>
         </div>
       {% endfor %}

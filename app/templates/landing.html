@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% block title %}HemoCare — Predict blood demand before the shortage{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="hero-text">
-    <img class="hero-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="HemoCare logo" width="72" height="72">
-    <p class="eyebrow">For hospitals in Sindh &amp; Balochistan</p>
+<section class="hero-panel">
+  <div class="hero-decor" aria-hidden="true">
+    <svg class="hero-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-drop"/></svg>
+    <span class="hero-ring"></span>
+    <span class="hero-ring hero-ring-2"></span>
+  </div>
+  <div class="hero-inner">
+    <p class="hero-eyebrow">For hospitals in Sindh &amp; Balochistan</p>
     <h1>Know which blood group you will need — <span class="accent">before</span> you run out.</h1>
-    <p class="lead">HemoCare learns from two years of hospital demand history and predicts next week's need for every blood group, so blood banks can stock the right groups, call donors in time, and never turn a patient away for want of blood.</p>
+    <p class="hero-lead">HemoCare learns from two years of hospital demand history and predicts next week's need for every blood group, so blood banks can stock the right groups, call donors in time, and never turn a patient away for want of blood.</p>
     <div class="hero-actions">
       {% if current_user.is_authenticated %}
         <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Open your dashboard</a>
@@ -17,16 +21,16 @@
     </div>
   </div>
   <div class="hero-stats">
-    <div class="stat-card"><span class="stat-number">{{ stats.hospitals }}</span><span class="stat-label">Hospitals covered</span></div>
-    <div class="stat-card"><span class="stat-number">{{ stats.cities }}</span><span class="stat-label">Cities</span></div>
-    <div class="stat-card"><span class="stat-number">{{ "{:,}".format(stats.total_needed) }}</span><span class="stat-label">Units needed (2 years)</span></div>
-    <div class="stat-card"><span class="stat-number">{{ "{:,}".format(stats.shortfall) }}</span><span class="stat-label">Units short in that time</span></div>
+    <div class="hero-stat"><span class="hero-stat-number">{{ stats.hospitals }}</span><span class="hero-stat-label">Hospitals covered</span></div>
+    <div class="hero-stat"><span class="hero-stat-number">{{ stats.cities }}</span><span class="hero-stat-label">Cities</span></div>
+    <div class="hero-stat"><span class="hero-stat-number">{{ "{:,}".format(stats.total_needed) }}</span><span class="hero-stat-label">Units needed (2 years)</span></div>
+    <div class="hero-stat"><span class="hero-stat-number">{{ "{:,}".format(stats.donors) }}</span><span class="hero-stat-label">Donors registered</span></div>
   </div>
 </section>
 
 <section class="section">
   <h2>The problem, in plain numbers</h2>
-  <p>Red cells last about 42 days. Platelets last about 5. A hospital that stocks the wrong groups wastes blood that expires — and a hospital that stocks too little faces a shortage at the worst possible moment: an accident, a surgery, a mother in labour, a dengue spike. In the two years of history HemoCare studies, hospitals needed {{ "{:,}".format(stats.total_needed) }} units and fell short by {{ "{:,}".format(stats.shortfall) }}. Most of those shortfalls were predictable — demand follows the calendar, the season, and the hospital's own pattern.</p>
+  <p>Red cells last about 42 days. Platelets last about 5. Stock the wrong groups and blood expires; stock too little and a shortage hits at the worst moment — an accident, a surgery, a mother in labour, a dengue spike. In the two years HemoCare studies, hospitals needed {{ "{:,}".format(stats.total_needed) }} units — and the total supplied looks like enough. But blood is not one thing: on any given day, the group a patient needs can be missing while another group expires on the shelf. Most of those shortfalls are predictable: demand follows the calendar, the season, and each hospital's own pattern.</p>
 </section>
 
 <section class="section">
@@ -93,13 +97,14 @@
     <p><strong>Bahadur Ali</strong> — Aspiring ML Engineer, BS Computer Science (AI) student at Sukkur IBA University. HemoCare is his project to bring machine learning to a real problem in Sindh and Balochistan: making sure the right blood is on the shelf before a patient needs it.</p>
   </div>
 </section>
-<script>
-  // Compatibility map for the checker above: donor group -> recipient groups.
-  window.HEMOCARE_COMPAT = {{ compat_map | tojson }};
-  window.HEMOCARE_DONORS_FOR = {
-    {% for group in blood_groups %}
-      "{{ group }}": {{ compatible_donors(group) | tojson }},
-    {% endfor %}
-  };
+{# Compatibility data as a plain JSON block (not a script), so the
+   strict Content-Security-Policy can stay script-src 'self'. The
+   checker in main.js reads this block. #}
+<script type="application/json" id="compat-data">
+{"compat": {{ compat_map | tojson }}, "donors_for": {
+{% for group in blood_groups %}
+  "{{ group }}": {{ compatible_donors(group) | tojson }}{% if not loop.last %},{% endif %}
+{% endfor %}
+}}
 </script>
 {% endblock %}

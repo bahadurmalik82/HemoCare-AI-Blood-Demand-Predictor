@@ -5,6 +5,9 @@ Phase 2: ML engine (benchmark, clustering, shortage rule).
 Phase 3: web routes (landing, auth, dashboard, predict, stock,
 donors, models), CSRF protection, login lockout migration and
 friendly error pages.
+Redesign (Dec 2026): security headers on every response, and the
+model-missing / model-broken paths in the routes below show a clean
+in-app notice instead of a 500.
 """
 import os
 
@@ -117,6 +120,36 @@ def create_app(config_name=None):
         except Exception:
             count = 0
         return {'unread_alert_count': count}
+
+    @app.after_request
+    def set_security_headers(response):
+        """Security headers on every response (Redesign, Dec 2026).
+
+        The site is fully self-contained — no CDN, no external fonts,
+        no inline scripts or styles — so the Content-Security-Policy
+        can stay strict: everything must come from this same origin.
+        Sessions stay HttpOnly + SameSite=Lax (see config.py); the
+        Secure cookie flag is production-only, because local use runs
+        over plain http://127.0.0.1.
+        """
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
+            "img-src 'self' data:; "
+            "font-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'none'"
+        )
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Permissions-Policy'] = (
+            'camera=(), microphone=(), geolocation=()'
+        )
+        return response
 
     @app.errorhandler(400)
     def bad_request(error):
